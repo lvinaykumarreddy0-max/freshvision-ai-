@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}About FreshVision AI{% endblock %}
+{% block page_heading %}About FreshVision AI{% endblock %}
+{% block page_subheading %}Architecture, objectives, explainable deep learning methodology, and project benefits{% endblock %}
+
+{% block content %}
+{% if error_banner %}
+<div class="alert alert-warning border-0 shadow-sm rounded-3 mb-4">{{ error_banner }}</div>
+{% endif %}
+
+<!-- Introduction -->
+<div class="hero-banner mb-4">
+    <div class="row align-items-center g-3">
+        <div class="col-lg-9">
+            <h3 class="fw-bold mb-2">Intelligent Food Freshness Detection & Quality Inspection</h3>
+            <p class="mb-0 text-white-50">
+                FreshVision AI is an end-to-end computer vision and explainable AI web application built to classify
+                fruit and vegetable produce across 20 quality categories (Fresh vs. Rotten) using EfficientNet-B0 and Grad-CAM.
+            </p>
+        </div>
+        <div class="col-lg-3 text-lg-end">
+            <a href="{{ url_for('upload_page') }}" class="btn btn-light text-success fw-semibold px-4">
+                Try Inspection <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Problem Statement & Objectives -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="fv-card p-4 h-100">
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <span class="kpi-icon kpi-icon-red" style="width: 40px; height: 40px; font-size: 1.1rem;">
+                    <i class="bi bi-exclamation-triangle"></i>
+                </span>
+                <h5 class="fw-bold mb-0">Problem Statement</h5>
+            </div>
+            <p class="text-secondary mb-0">
+                Manual food quality inspection across farms, cold-storage facilities, and retail supply chains is
+                time-consuming, subjective, and prone to human fatigue. Spoiled produce left unsorted accelerates
+                contamination of healthy batches, causing significant post-harvest food waste and economic loss.
+                Organizations need a fast, consistent, and transparent visual inspection pipeline.
+            </p>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="fv-card p-4 h-100">
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <span class="kpi-icon kpi-icon-green" style="width: 40px; height: 40px; font-size: 1.1rem;">
+                    <i class="bi bi-bullseye"></i>
+                </span>
+                <h5 class="fw-bold mb-0">Project Objectives</h5>
+            </div>
+            <ul class="text-secondary mb-0 ps-3">
+                <li class="mb-1">Automate fruit and vegetable recognition and freshness grading (Fresh vs. Rotten) across 20 classes.</li>
+                <li class="mb-1">Deliver visual explainability via Grad-CAM heatmaps so inspectors understand model focus regions.</li>
+                <li class="mb-1">Persist inspection records in SQLite with search, filtering, and analytics charts.</li>
+                <li>Generate downloadable PDF and CSV quality inspection reports for traceability and audits.</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- AI Model Explanation -->
+<div class="fv-card p-4 mb-4">
+    <h5 class="fw-bold mb-3"><i class="bi bi-diagram-3-fill text-success me-2"></i>AI Model & Explainability Architecture</h5>
+    <div class="row g-4">
+        <div class="col-md-6">
+            <div class="p-3 rounded-3 bg-light h-100 border">
+                <h6 class="fw-bold text-success">EfficientNet-B0 Transfer Learning</h6>
+                <p class="small text-secondary mb-2">
+                    EfficientNet-B0 uses compound scaling (balancing network depth, width, and input resolution) with
+                    mobile inverted bottleneck convolution (MBConv) and squeeze-and-excitation blocks to achieve high
+                    classification accuracy with low computational overhead.
+                </p>
+                <ul class="small text-muted mb-0 ps-3">
+                    <li>Input tensor: 224 × 224 × 3 RGB image</li>
+                    <li>Backbone: ImageNet-pretrained EfficientNet-B0 feature extractor</li>
+                    <li>Head: GlobalAveragePooling2D &rarr; BatchNorm &rarr; Dropout &rarr; Dense(256, ReLU) &rarr; Softmax(20)</li>
+                </ul>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="p-3 rounded-3 bg-light h-100 border">
+                <h6 class="fw-bold text-success">Grad-CAM (Gradient-weighted Class Activation Mapping)</h6>
+                <p class="small text-secondary mb-2">
+                    Grad-CAM computes gradients of the predicted class score with respect to the final convolutional
+                    feature maps (<code>top_conv</code>). Global-average pooling of these gradients produces importance
+                    weights that highlight the image regions most responsible for the Fresh or Rotten verdict.
+                </p>
+                <ul class="small text-muted mb-0 ps-3">
+                    <li>Overlay rendered via OpenCV JET colormap</li>
+                    <li>Side-by-side comparison figure with colorbar via Matplotlib</li>
+                    <li>Spatial focus summary auto-generated per inspection</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Technologies Used -->
+<div class="fv-card p-4 mb-4">
+    <h5 class="fw-bold mb-3"><i class="bi bi-stack text-success me-2"></i>Technologies Used</h5>
+    <div class="row g-3">
+        {% set tech_stack = [
+            ("Frontend UI", "HTML5, CSS3, JavaScript, Bootstrap 5, Chart.js", "bi-window-sidebar"),
+            ("Backend Framework", "Python 3 & Flask Web Server", "bi-server"),
+            ("Deep Learning", "TensorFlow, Keras & EfficientNet-B0", "bi-cpu"),
+            ("Vision & Explainability", "OpenCV, Pillow, Matplotlib & Grad-CAM", "bi-eye"),
+            ("Database & Storage", "SQLite Relational Inspection Store", "bi-database"),
+            ("Report Generation", "ReportLab PDF & UTF-8 CSV Export", "bi-file-earmark-bar-graph")
+        ] %}
+        {% for title, desc, icon in tech_stack %}
+        <div class="col-sm-6 col-lg-4">
+            <div class="p-3 border rounded-3 h-100 bg-white">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <i class="bi {{ icon }} text-success fs-5"></i>
+                    <span class="fw-bold">{{ title }}</span>
+                </div>
+                <div class="small text-muted">{{ desc }}</div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Configured 20 Classes & Project Benefits -->
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="fv-card p-4 h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-grid-3x3-gap-fill text-success me-2"></i>Configured 20-Class Dataset</h5>
+            <div class="d-flex flex-wrap gap-2">
+                {% for cls in configured_classes %}
+                <span class="badge {{ 'badge-fresh' if cls.freshness == 'Fresh' else 'badge-rotten' }}">
+                    {{ cls.freshness }} {{ cls.food }}
+                </span>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="fv-card p-4 h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-award-fill text-success me-2"></i>Key Benefits</h5>
+            <ul class="text-secondary small mb-0 ps-3">
+                <li class="mb-2"><strong>Reduced Post-Harvest Waste:</strong> Early identification of rotten items prevents batch spoilage.</li>
+                <li class="mb-2"><strong>Transparent Decisions:</strong> Grad-CAM heatmaps eliminate black-box guesswork for operators.</li>
+                <li class="mb-2"><strong>Audit-Ready Traceability:</strong> Every inspection is timestamped, searchable, and exportable to PDF/CSV.</li>
+                <li><strong>Lightweight Deployment:</strong> EfficientNet-B0 runs efficiently on standard CPU/GPU hardware.</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

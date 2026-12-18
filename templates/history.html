@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+
+{% block title %}Inspection History{% endblock %}
+{% block page_heading %}Inspection History & Records{% endblock %}
+{% block page_subheading %}Search, filter, review, export, or delete past food quality inspections{% endblock %}
+
+{% block content %}
+<!-- Search & Filter Bar -->
+<div class="fv-card p-4 mb-4">
+    <form method="GET" action="{{ url_for('history') }}" class="row g-3 align-items-end">
+        <div class="col-md-4">
+            <label for="searchInput" class="form-label small fw-semibold text-muted">Search Image or Food Type</label>
+            <div class="input-group">
+                <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                <input type="text" class="form-control" id="searchInput" name="q" value="{{ filters.q }}" placeholder="e.g., apple, sample.jpg">
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-md-2">
+            <label for="statusSelect" class="form-label small fw-semibold text-muted">Freshness Status</label>
+            <select class="form-select" id="statusSelect" name="status">
+                <option value="">All Statuses</option>
+                <option value="Fresh" {% if filters.status == 'Fresh' %}selected{% endif %}>Fresh</option>
+                <option value="Rotten" {% if filters.status == 'Rotten' %}selected{% endif %}>Rotten</option>
+            </select>
+        </div>
+
+        <div class="col-sm-6 col-md-2">
+            <label for="categorySelect" class="form-label small fw-semibold text-muted">Food Category</label>
+            <select class="form-select" id="categorySelect" name="category">
+                <option value="">All Categories</option>
+                {% for cat in categories %}
+                    <option value="{{ cat }}" {% if filters.category == cat %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-sm-6 col-md-2">
+            <label for="sortSelect" class="form-label small fw-semibold text-muted">Sort By</label>
+            <select class="form-select" id="sortSelect" name="sort">
+                <option value="newest" {% if filters.sort == 'newest' %}selected{% endif %}>Newest First</option>
+                <option value="oldest" {% if filters.sort == 'oldest' %}selected{% endif %}>Oldest First</option>
+                <option value="confidence_desc" {% if filters.sort == 'confidence_desc' %}selected{% endif %}>Highest Confidence</option>
+                <option value="confidence_asc" {% if filters.sort == 'confidence_asc' %}selected{% endif %}>Lowest Confidence</option>
+            </select>
+        </div>
+
+        <div class="col-sm-6 col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-fv-primary flex-grow-1">Apply</button>
+            <a href="{{ url_for('history') }}" class="btn btn-fv-outline" title="Reset Filters">
+                <i class="bi bi-arrow-counterclockwise"></i>
+            </a>
+        </div>
+    </form>
+</div>
+
+<!-- Summary Bar & Bulk Export -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div class="small text-muted">
+        Showing <strong>{{ summary.total_inspections }}</strong> record(s) &bull;
+        <span class="text-success fw-semibold">{{ summary.fresh_count }} Fresh</span> &bull;
+        <span class="text-danger fw-semibold">{{ summary.rotten_count }} Rotten</span>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('download_csv', q=filters.q, status=filters.status, category=filters.category) }}" class="btn btn-sm btn-fv-outline">
+            <i class="bi bi-filetype-csv me-1"></i> Export Filtered CSV
+        </a>
+        <a href="{{ url_for('download_pdf', q=filters.q, status=filters.status, category=filters.category) }}" class="btn btn-sm btn-fv-primary">
+            <i class="bi bi-file-earmark-pdf me-1"></i> Export Filtered PDF
+        </a>
+    </div>
+</div>
+
+<!-- History Table -->
+<div class="fv-card overflow-hidden">
+    <div class="table-responsive">
+        <table class="table fv-table mb-0">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Image</th>
+                    <th>Food Category</th>
+                    <th>Freshness</th>
+                    <th>Confidence</th>
+                    <th>Inspection Date</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if records %}
+                    {% for item in records %}
+                    <tr>
+                        <td class="text-muted fw-semibold">#{{ item.id }}</td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <img src="{{ url_for('static', filename=item.image_path) }}" alt="{{ item.image_name }}" class="table-thumb">
+                                <span class="fw-medium text-truncate" style="max-width: 190px;">{{ item.image_name }}</span>
+                            </div>
+                        </td>
+                        <td class="fw-semibold">{{ item.food_category }}</td>
+                        <td>
+                            {% if item.freshness_status == 'Fresh' %}
+                                <span class="badge-fresh"><i class="bi bi-check-circle-fill me-1"></i>Fresh</span>
+                            {% else %}
+                                <span class="badge-rotten"><i class="bi bi-x-circle-fill me-1"></i>Rotten</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2" style="min-width: 120px;">
+                                <div class="progress flex-grow-1" style="height: 7px;">
+                                    <div class="progress-bar {{ 'bg-success' if item.freshness_status == 'Fresh' else 'bg-danger' }}"
+                                         style="width: {{ item.confidence }}%;"></div>
+                                </div>
+                                <span class="small fw-semibold">{{ "%.1f"|format(item.confidence) }}%</span>
+                            </div>
+                        </td>
+                        <td class="text-muted small">{{ item.created_at }}</td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-1">
+                                <a href="{{ url_for('results', inspection_id=item.id) }}" class="btn btn-sm btn-fv-outline" title="View Results & Grad-CAM">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{{ url_for('download_pdf', inspection_id=item.id) }}" class="btn btn-sm btn-fv-outline" title="Download PDF">
+                                    <i class="bi bi-file-earmark-pdf"></i>
+                                </a>
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-danger"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#deleteRecordModal"
+                                        data-delete-url="{{ url_for('delete_inspection', inspection_id=item.id) }}"
+                                        data-image-name="{{ item.image_name }}"
+                                        title="Delete Record">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center py-5 text-muted">
+                            <i class="bi bi-search fs-2 d-block mb-2"></i>
+                            No matching inspection records found.
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteRecordModal" tabindex="-1" aria-labelledby="deleteRecordModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow rounded-4">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold" id="deleteRecordModalLabel">Delete Inspection Record</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                Are you sure you want to permanently delete the inspection record for
+                <strong id="deleteRecordName">this image</strong>? Associated upload and heatmap files will also be removed.
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-fv-outline" data-bs-dismiss="modal">Cancel</button>
+                <form method="POST" id="deleteRecordForm">
+                    <button type="submit" class="btn btn-danger">Delete Permanently</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

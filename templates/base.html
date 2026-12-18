@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}FreshVision AI{% endblock %} | Intelligent Food Freshness Inspection</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/freshvision-logo.svg') }}">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+    {% block head_extra %}{% endblock %}
+</head>
+<body>
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+<div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="appSidebar">
+        <a href="{{ url_for('dashboard') }}" class="sidebar-brand">
+            <img src="{{ url_for('static', filename='images/freshvision-logo.svg') }}" alt="FreshVision AI Logo" width="42" height="42">
+            <div>
+                <div class="sidebar-brand-title">FreshVision AI</div>
+                <div class="sidebar-brand-sub">Quality Inspection Suite</div>
+            </div>
+        </a>
+
+        <nav class="sidebar-nav">
+            <div class="nav-section-label">Overview & Inspection</div>
+            <a href="{{ url_for('dashboard') }}" class="sidebar-link {% if active_page == 'dashboard' %}active{% endif %}">
+                <i class="bi bi-grid-1x2-fill"></i>
+                <span>Dashboard</span>
+            </a>
+            <a href="{{ url_for('upload_page') }}" class="sidebar-link {% if active_page == 'upload' %}active{% endif %}">
+                <i class="bi bi-cloud-arrow-up-fill"></i>
+                <span>Inspect Produce</span>
+            </a>
+            <a href="{{ url_for('history') }}" class="sidebar-link {% if active_page == 'history' %}active{% endif %}">
+                <i class="bi bi-clock-history"></i>
+                <span>Inspection History</span>
+            </a>
+
+            <div class="nav-section-label mt-3">Reports & System</div>
+            <a href="{{ url_for('download_pdf') }}" class="sidebar-link">
+                <i class="bi bi-file-earmark-pdf-fill"></i>
+                <span>Download PDF Report</span>
+            </a>
+            <a href="{{ url_for('download_csv') }}" class="sidebar-link">
+                <i class="bi bi-file-earmark-spreadsheet-fill"></i>
+                <span>Download CSV Report</span>
+            </a>
+            <a href="{{ url_for('about') }}" class="sidebar-link {% if active_page == 'about' %}active{% endif %}">
+                <i class="bi bi-info-circle-fill"></i>
+                <span>About Project</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="model-status-card">
+                <div class="d-flex align-items-center justify-content-between mb-1">
+                    <span class="fw-semibold text-dark">AI Engine</span>
+                    {% if model_status.model_loaded %}
+                        <span class="badge bg-success-subtle text-success border border-success-subtle">Active</span>
+                    {% else %}
+                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Not Loaded</span>
+                    {% endif %}
+                </div>
+                <div class="d-flex align-items-center gap-2 text-muted">
+                    <span class="status-dot {{ 'online' if model_status.model_loaded else 'offline' }}"></span>
+                    <span>EfficientNet-B0 ({{ model_status.num_classes }} Classes)</span>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Wrapper -->
+    <div class="main-wrapper">
+        <header class="topbar">
+            <div class="d-flex align-items-center gap-3">
+                <button class="btn btn-light border d-lg-none" type="button" id="sidebarToggleBtn" aria-label="Toggle navigation">
+                    <i class="bi bi-list fs-5"></i>
+                </button>
+                <div>
+                    <h5 class="mb-0 fw-bold text-dark">{% block page_heading %}Dashboard{% endblock %}</h5>
+                    <small class="text-muted d-none d-sm-inline">{% block page_subheading %}AI-powered fruit & vegetable freshness classification{% endblock %}</small>
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+                <a href="{{ url_for('upload_page') }}" class="btn btn-fv-primary btn-sm">
+                    <i class="bi bi-camera me-1"></i> New Inspection
+                </a>
+            </div>
+        </header>
+
+        <main class="content-body">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm border-0 rounded-3 mb-4" role="alert">
+                            <i class="bi {% if category == 'success' %}bi-check-circle-fill{% elif category == 'danger' %}bi-exclamation-octagon-fill{% elif category == 'warning' %}bi-exclamation-triangle-fill{% else %}bi-info-circle-fill{% endif %} me-2"></i>
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </main>
+
+        <footer class="px-4 py-3 border-top bg-white text-muted small d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span><strong>FreshVision AI</strong> — Intelligent Food Freshness Detection & Explainable AI (Grad-CAM)</span>
+            <span>EfficientNet-B0 &bull; Flask &bull; SQLite &bull; {{ current_year }}</span>
+        </footer>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+{% block scripts_extra %}{% endblock %}
+</body>
+</html>

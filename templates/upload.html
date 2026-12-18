@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}Upload & Inspect{% endblock %}
+{% block page_heading %}Produce Image Upload & Inspection{% endblock %}
+{% block page_subheading %}Upload a fruit or vegetable photo for EfficientNet-B0 freshness analysis & Grad-CAM explainability{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="fv-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h5 class="fw-bold mb-1">Upload Produce Image</h5>
+                    <p class="text-muted small mb-0">Supported formats: JPG, JPEG, PNG (Max size: 10 MB)</p>
+                </div>
+                <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">
+                    <i class="bi bi-aspect-ratio me-1"></i> 224×224 EfficientNet Input
+                </span>
+            </div>
+
+            {% if not model_status.model_loaded %}
+            <div class="alert alert-warning border-0 rounded-3 small mb-3">
+                <i class="bi bi-info-circle-fill me-1"></i>
+                <strong>Model Not Loaded:</strong> You can still upload and validate images, and FreshVision AI will clearly display the Model-Not-Loaded diagnostic view without generating fake predictions.
+            </div>
+            {% endif %}
+
+            <div class="alert alert-danger d-none rounded-3 small" id="uploadClientError" role="alert"></div>
+
+            <form action="{{ url_for('predict') }}" method="POST" enctype="multipart/form-data" id="uploadInspectForm">
+                <input type="file" name="image" id="imageFileInput" class="d-none" accept=".jpg,.jpeg,.png,image/jpeg,image/png">
+
+                <div class="dropzone-area mb-3" id="dropzoneArea">
+                    <div class="mb-3">
+                        <span class="kpi-icon kpi-icon-green mx-auto" style="width: 64px; height: 64px; font-size: 1.8rem;">
+                            <i class="bi bi-cloud-arrow-up"></i>
+                        </span>
+                    </div>
+                    <h5 class="fw-bold text-dark mb-1">Drag & drop your produce image here</h5>
+                    <p class="text-muted small mb-3">or choose a clear, well-lit image from your computer</p>
+                    <button type="button" class="btn btn-fv-outline px-4" id="browseImageBtn">
+                        <i class="bi bi-folder2-open me-2"></i>Browse Image
+                    </button>
+                </div>
+
+                <!-- Preview Section -->
+                <div class="d-none mb-3" id="previewContainer">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="fw-semibold small text-dark"><i class="bi bi-image me-1 text-success"></i> Image Preview</span>
+                        <button type="button" class="btn btn-sm btn-link text-danger text-decoration-none p-0" id="clearSelectedBtn">
+                            <i class="bi bi-x-circle me-1"></i>Remove
+                        </button>
+                    </div>
+                    <div class="preview-frame mb-2">
+                        <img id="imagePreviewElement" src="" alt="Selected produce preview">
+                    </div>
+                    <div class="small text-muted text-center" id="fileMetaText"></div>
+                </div>
+
+                <div class="d-grid mt-3">
+                    <button type="submit" class="btn btn-fv-primary btn-lg" id="analyzeSubmitBtn" disabled>
+                        <i class="bi bi-magic me-2"></i>Analyze Image
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Right Guidance Column -->
+    <div class="col-lg-5">
+        <div class="fv-card p-4 mb-4">
+            <h6 class="fw-bold mb-3"><i class="bi bi-lightning-charge-fill text-success me-2"></i>How Inspection Works</h6>
+            <div class="d-flex gap-3 mb-3">
+                <div class="kpi-icon kpi-icon-green flex-shrink-0" style="width: 38px; height: 38px; font-size: 1rem;">1</div>
+                <div>
+                    <div class="fw-semibold small">Image Validation & Preprocessing</div>
+                    <div class="text-muted small">Verifies JPG/PNG integrity, corrects EXIF rotation, and resizes to 224×224 RGB.</div>
+                </div>
+            </div>
+            <div class="d-flex gap-3 mb-3">
+                <div class="kpi-icon kpi-icon-green flex-shrink-0" style="width: 38px; height: 38px; font-size: 1rem;">2</div>
+                <div>
+                    <div class="fw-semibold small">EfficientNet-B0 20-Class Classification</div>
+                    <div class="text-muted small">Identifies the produce category and grades freshness as Fresh or Rotten with confidence.</div>
+                </div>
+            </div>
+            <div class="d-flex gap-3">
+                <div class="kpi-icon kpi-icon-green flex-shrink-0" style="width: 38px; height: 38px; font-size: 1rem;">3</div>
+                <div>
+                    <div class="fw-semibold small">Grad-CAM Explainable Heatmap</div>
+                    <div class="text-muted small">Highlights the exact regions of the fruit or vegetable driving the model decision.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="fv-card p-4">
+            <h6 class="fw-bold mb-2"><i class="bi bi-basket2-fill text-success me-2"></i>Supported 20-Class Produce Scope</h6>
+            <p class="text-muted small mb-3">Each produce type supports both <strong>Fresh</strong> and <strong>Rotten</strong> classification:</p>
+            <div class="d-flex flex-wrap gap-2">
+                {% set produce_items = ['Apple', 'Banana', 'Bell Pepper', 'Carrot', 'Cucumber', 'Mango', 'Orange', 'Potato', 'Strawberry', 'Tomato'] %}
+                {% for item in produce_items %}
+                    <span class="class-chip">
+                        <i class="bi bi-check2-circle"></i> {{ item }} (Fresh / Rotten)
+                    </span>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,317 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_heading %}Freshness Analytics Dashboard{% endblock %}
+{% block page_subheading %}Real-time overview of inspected agricultural produce & quality metrics{% endblock %}
+
+{% block content %}
+<!-- Hero Overview Banner -->
+<div class="hero-banner mb-4 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+    <div>
+        <span class="badge bg-white bg-opacity-25 text-white rounded-pill px-3 py-1 mb-2">
+            <i class="bi bi-cpu me-1"></i> EfficientNet-B0 + Grad-CAM Explainable AI
+        </span>
+        <h2 class="fw-bold mb-1">Welcome to FreshVision AI</h2>
+        <p class="mb-0 text-white-50">
+            Automated visual quality grading for fruits and vegetables across 20 freshness classes.
+        </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('upload_page') }}" class="btn btn-light fw-semibold text-success px-3">
+            <i class="bi bi-cloud-upload me-1"></i> Upload Image
+        </a>
+        <a href="{{ url_for('download_pdf') }}" class="btn btn-outline-light fw-semibold px-3">
+            <i class="bi bi-file-earmark-pdf me-1"></i> Export Report
+        </a>
+    </div>
+</div>
+
+{% if not model_status.model_loaded %}
+<div class="alert alert-warning border-0 shadow-sm rounded-4 mb-4 d-flex align-items-start gap-3">
+    <i class="bi bi-exclamation-triangle-fill fs-4 text-warning mt-1"></i>
+    <div>
+        <h6 class="fw-bold mb-1">Trained AI Model Not Loaded (Safe Mode Active)</h6>
+        <p class="mb-1 small">{{ model_status.status_message }}</p>
+        <span class="small text-muted">
+            To enable real predictions and Grad-CAM heatmaps, place your trained weights at
+            <code>models/trained_model.keras</code> or run
+            <code>python -m models.efficientnet_model --train-dir &lt;train&gt; --val-dir &lt;val&gt;</code>.
+        </span>
+    </div>
+</div>
+{% endif %}
+
+<!-- KPI Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="fv-card fv-card-hover kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="kpi-label mb-1">Total Images Inspected</div>
+                    <div class="kpi-value">{{ summary.total_inspections }}</div>
+                    <div class="small text-muted mt-2">
+                        <i class="bi bi-database-check me-1"></i> Stored in SQLite
+                    </div>
+                </div>
+                <div class="kpi-icon kpi-icon-teal">
+                    <i class="bi bi-images"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="fv-card fv-card-hover kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="kpi-label mb-1">Fresh Produce Count</div>
+                    <div class="kpi-value text-success">{{ summary.fresh_count }}</div>
+                    <div class="small text-muted mt-2">
+                        <i class="bi bi-check-circle me-1 text-success"></i> {{ summary.fresh_rate }}% freshness rate
+                    </div>
+                </div>
+                <div class="kpi-icon kpi-icon-green">
+                    <i class="bi bi-flower1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="fv-card fv-card-hover kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="kpi-label mb-1">Rotten Produce Count</div>
+                    <div class="kpi-value text-danger">{{ summary.rotten_count }}</div>
+                    <div class="small text-muted mt-2">
+                        <i class="bi bi-shield-exclamation me-1 text-danger"></i> Flagged for rejection
+                    </div>
+                </div>
+                <div class="kpi-icon kpi-icon-red">
+                    <i class="bi bi-exclamation-diamond"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="fv-card fv-card-hover kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="kpi-label mb-1">Average Confidence</div>
+                    <div class="kpi-value">{{ summary.avg_confidence }}%</div>
+                    <div class="small text-muted mt-2">
+                        <i class="bi bi-activity me-1 text-warning"></i> EfficientNet-B0 softmax
+                    </div>
+                </div>
+                <div class="kpi-icon kpi-icon-amber">
+                    <i class="bi bi-speedometer2"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Section -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-5">
+        <div class="fv-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h6 class="fw-bold mb-0">Freshness Distribution</h6>
+                    <small class="text-muted">Fresh vs. Rotten produce ratio</small>
+                </div>
+                <span class="badge bg-success-subtle text-success">Live Stats</span>
+            </div>
+            {% if summary.total_inspections > 0 %}
+                <div style="height: 260px;">
+                    <canvas id="freshnessDoughnutChart"></canvas>
+                </div>
+            {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-pie-chart fs-1 d-block mb-2 text-success opacity-50"></i>
+                    <p class="mb-0">No inspections recorded yet.<br>Upload an image to populate freshness charts.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="fv-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h6 class="fw-bold mb-0">Produce Category Breakdown</h6>
+                    <small class="text-muted">Fresh and rotten counts by fruit/vegetable type</small>
+                </div>
+                <a href="{{ url_for('history') }}" class="btn btn-sm btn-fv-outline">View All</a>
+            </div>
+            {% if category_breakdown %}
+                <div style="height: 260px;">
+                    <canvas id="categoryBarChart"></canvas>
+                </div>
+            {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-bar-chart-line fs-1 d-block mb-2 text-success opacity-50"></i>
+                    <p class="mb-0">Category statistics will appear here once produce inspections are saved.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Recent Inspection History -->
+<div class="fv-card overflow-hidden">
+    <div class="p-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <h6 class="fw-bold mb-0">Recent Inspection History</h6>
+            <small class="text-muted">Latest food quality analyses stored in the database</small>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('download_csv') }}" class="btn btn-sm btn-fv-outline">
+                <i class="bi bi-filetype-csv me-1"></i> CSV
+            </a>
+            <a href="{{ url_for('download_pdf') }}" class="btn btn-sm btn-fv-outline">
+                <i class="bi bi-file-earmark-pdf me-1"></i> PDF
+            </a>
+            <a href="{{ url_for('history') }}" class="btn btn-sm btn-fv-primary">
+                Full History
+            </a>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table fv-table mb-0">
+            <thead>
+                <tr>
+                    <th>Image</th>
+                    <th>Food Category</th>
+                    <th>Freshness</th>
+                    <th>Confidence</th>
+                    <th>Inspection Date</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if recent_records %}
+                    {% for item in recent_records %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <img src="{{ url_for('static', filename=item.image_path) }}" alt="{{ item.image_name }}" class="table-thumb">
+                                <span class="fw-medium text-truncate" style="max-width: 180px;">{{ item.image_name }}</span>
+                            </div>
+                        </td>
+                        <td class="fw-semibold">{{ item.food_category }}</td>
+                        <td>
+                            {% if item.freshness_status == 'Fresh' %}
+                                <span class="badge-fresh"><i class="bi bi-check-circle-fill me-1"></i>Fresh</span>
+                            {% else %}
+                                <span class="badge-rotten"><i class="bi bi-x-circle-fill me-1"></i>Rotten</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2" style="min-width: 120px;">
+                                <div class="progress flex-grow-1" style="height: 7px;">
+                                    <div class="progress-bar {{ 'bg-success' if item.freshness_status == 'Fresh' else 'bg-danger' }}"
+                                         style="width: {{ item.confidence }}%;"></div>
+                                </div>
+                                <span class="small fw-semibold">{{ "%.1f"|format(item.confidence) }}%</span>
+                            </div>
+                        </td>
+                        <td class="text-muted small">{{ item.created_at }}</td>
+                        <td class="text-end">
+                            <a href="{{ url_for('results', inspection_id=item.id) }}" class="btn btn-sm btn-fv-outline">
+                                <i class="bi bi-eye me-1"></i> Details
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center py-5 text-muted">
+                            <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                            No inspection records found yet. Click <strong>New Inspection</strong> to analyze your first produce image.
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts_extra %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const freshCount = {{ summary.fresh_count | tojson }};
+    const rottenCount = {{ summary.rotten_count | tojson }};
+    const doughnutCtx = document.getElementById("freshnessDoughnutChart");
+
+    if (doughnutCtx && (freshCount + rottenCount > 0)) {
+        new Chart(doughnutCtx, {
+            type: "doughnut",
+            data: {
+                labels: ["Fresh Produce", "Rotten Produce"],
+                datasets: [{
+                    data: [freshCount, rottenCount],
+                    backgroundColor: ["#16a34a", "#dc2626"],
+                    borderColor: "#ffffff",
+                    borderWidth: 3,
+                    hoverOffset: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: "66%",
+                plugins: {
+                    legend: {
+                        position: "bottom",
+                        labels: { usePointStyle: true, padding: 18 }
+                    }
+                }
+            }
+        });
+    }
+
+    const breakdown = {{ category_breakdown | tojson }};
+    const barCtx = document.getElementById("categoryBarChart");
+    if (barCtx && breakdown.length > 0) {
+        new Chart(barCtx, {
+            type: "bar",
+            data: {
+                labels: breakdown.map(item => item.food_category),
+                datasets: [
+                    {
+                        label: "Fresh",
+                        data: breakdown.map(item => item.fresh_count),
+                        backgroundColor: "#16a34a",
+                        borderRadius: 6
+                    },
+                    {
+                        label: "Rotten",
+                        data: breakdown.map(item => item.rotten_count),
+                        backgroundColor: "#dc2626",
+                        borderRadius: 6
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { grid: { display: false } },
+                    y: { beginAtZero: true, ticks: { precision: 0 } }
+                },
+                plugins: {
+                    legend: {
+                        position: "top",
+                        labels: { usePointStyle: true }
+                    }
+                }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

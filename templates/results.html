@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+
+{% block title %}Inspection Results{% endblock %}
+{% block page_heading %}Inspection Results & Grad-CAM Explainability{% endblock %}
+{% block page_subheading %}Detailed AI freshness evaluation, confidence score, and visual attention heatmap{% endblock %}
+
+{% block content %}
+{% if model_unavailable_mode %}
+<!-- Model Not Loaded Diagnostic Banner -->
+<div class="fv-card p-4 mb-4 border-warning">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-start gap-3">
+            <div class="kpi-icon kpi-icon-amber flex-shrink-0">
+                <i class="bi bi-cpu"></i>
+            </div>
+            <div>
+                <span class="badge-demo mb-2 d-inline-block">Model Not Loaded — Safe Diagnostic Mode</span>
+                <h4 class="fw-bold mb-1">Trained EfficientNet-B0 Weights Unavailable</h4>
+                <p class="text-muted mb-2">{{ record.status_message }}</p>
+                <p class="small text-secondary mb-0">
+                    <strong>Note:</strong> {{ record.explanation }}
+                </p>
+            </div>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('upload_page') }}" class="btn btn-fv-primary">
+                <i class="bi bi-arrow-repeat me-1"></i> Upload Another
+            </a>
+            <a href="{{ url_for('about') }}" class="btn btn-fv-outline">
+                <i class="bi bi-book me-1"></i> Model Setup Guide
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="fv-card p-4 h-100">
+            <h6 class="fw-bold mb-3">Validated Uploaded Image</h6>
+            <div class="inspection-visual-box">
+                <img src="{{ url_for('static', filename=record.image_path) }}" alt="{{ record.image_name }}">
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="fv-card p-4 h-100">
+            <h6 class="fw-bold mb-3">Image Diagnostics & Next Steps</h6>
+            <ul class="list-group list-group-flush mb-3">
+                <li class="list-group-item d-flex justify-content-between px-0">
+                    <span class="text-muted">Image Filename</span>
+                    <span class="fw-semibold">{{ record.image_name }}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between px-0">
+                    <span class="text-muted">Resolution</span>
+                    <span class="fw-semibold">{{ record.width }} × {{ record.height }} px</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between px-0">
+                    <span class="text-muted">Format / Size</span>
+                    <span class="fw-semibold">{{ record.format }} &bull; {{ record.file_size_kb }} KB</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between px-0">
+                    <span class="text-muted">Upload Timestamp</span>
+                    <span class="fw-semibold">{{ record.created_at }}</span>
+                </li>
+            </ul>
+            <div class="bg-light rounded-3 p-3 small">
+                <div class="fw-bold mb-1">How to enable live AI prediction & Grad-CAM:</div>
+                <ol class="mb-0 ps-3">
+                    <li>Install dependencies: <code>pip install -r requirements.txt</code></li>
+                    <li>Train EfficientNet-B0 on your 20-class dataset using <code>python -m models.efficientnet_model --train-dir ... --val-dir ...</code></li>
+                    <li>Verify <code>models/trained_model.keras</code> exists and restart Flask.</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<!-- Full AI Inspection Result -->
+<div class="fv-card p-4 mb-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="kpi-icon {{ 'kpi-icon-green' if record.freshness_status == 'Fresh' else 'kpi-icon-red' }}" style="width: 58px; height: 58px; font-size: 1.6rem;">
+                <i class="bi {{ 'bi-patch-check-fill' if record.freshness_status == 'Fresh' else 'bi-exclamation-octagon-fill' }}"></i>
+            </div>
+            <div>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                    <h3 class="fw-bold mb-0">{{ record.food_category }}</h3>
+                    {% if record.freshness_status == 'Fresh' %}
+                        <span class="badge-fresh fs-6"><i class="bi bi-check-circle-fill me-1"></i>Fresh</span>
+                    {% else %}
+                        <span class="badge-rotten fs-6"><i class="bi bi-x-circle-fill me-1"></i>Rotten</span>
+                    {% endif %}
+                </div>
+                <div class="text-muted small">
+                    <i class="bi bi-image me-1"></i> {{ record.image_name }}
+                    <span class="mx-2">&bull;</span>
+                    <i class="bi bi-calendar3 me-1"></i> {{ record.created_at }}
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ url_for('download_pdf', inspection_id=record.id) }}" class="btn btn-fv-primary">
+                <i class="bi bi-file-earmark-pdf me-1"></i> Download PDF Report
+            </a>
+            <a href="{{ url_for('download_csv', inspection_id=record.id) }}" class="btn btn-fv-outline">
+                <i class="bi bi-filetype-csv me-1"></i> Download CSV
+            </a>
+            <a href="{{ url_for('upload_page') }}" class="btn btn-fv-outline">
+                <i class="bi bi-plus-lg me-1"></i> New Inspection
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Confidence & Top Predictions -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-5">
+        <div class="fv-card p-4 h-100">
+            <h6 class="fw-bold mb-3">Confidence & Classification Summary</h6>
+            <div class="mb-3">
+                <div class="d-flex justify-content-between align-items-baseline mb-1">
+                    <span class="text-muted small fw-semibold">Model Confidence Score</span>
+                    <span class="fs-4 fw-bold {{ 'text-success' if record.freshness_status == 'Fresh' else 'text-danger' }}">
+                        {{ "%.2f"|format(record.confidence) }}%
+                    </span>
+                </div>
+                <div class="progress" style="height: 12px; border-radius: 999px;">
+                    <div class="progress-bar {{ 'bg-success' if record.freshness_status == 'Fresh' else 'bg-danger' }}"
+                         role="progressbar"
+                         style="width: {{ record.confidence }}%;"></div>
+                </div>
+            </div>
+
+            {% if top_predictions %}
+            <h6 class="fw-bold small text-uppercase text-muted mt-4 mb-2">Top Candidate Probabilities</h6>
+            <div class="d-flex flex-column gap-2">
+                {% for cand in top_predictions %}
+                <div class="p-2 rounded-3 bg-light border d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="fw-semibold small">{{ cand.freshness_status }} {{ cand.food_category }}</span>
+                    </div>
+                    <span class="badge {{ 'bg-success-subtle text-success' if cand.freshness_status == 'Fresh' else 'bg-danger-subtle text-danger' }}">
+                        {{ "%.2f"|format(cand.confidence) }}%
+                    </span>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="fv-card p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <h6 class="fw-bold mb-2"><i class="bi bi-lightbulb-fill text-warning me-2"></i>Explainable AI (Grad-CAM) Interpretation</h6>
+                <p class="text-secondary mb-3">{{ record.explanation }}</p>
+            </div>
+            <div class="p-3 rounded-3" style="background: #f0fdf4; border: 1px solid #bbf7d0;">
+                <div class="small fw-semibold text-success mb-1">How to read the Grad-CAM Heatmap</div>
+                <div class="small text-muted">
+                    Warm colors (<strong>red / yellow</strong>) indicate pixels with the highest gradient contribution to the EfficientNet-B0 prediction, while cooler regions (<strong>blue</strong>) had minimal influence.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Side-by-Side Original & Grad-CAM Heatmap -->
+<div class="fv-card p-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h5 class="fw-bold mb-0">Visual Comparison: Original vs. Grad-CAM Heatmap</h5>
+            <small class="text-muted">Inspect highlighted surface regions side by side</small>
+        </div>
+        {% if record.comparison_path %}
+        <button type="button" class="btn btn-sm btn-fv-outline" id="toggleComparisonViewBtn">
+            <i class="bi bi-layout-split me-1"></i> Matplotlib Colorbar Figure
+        </button>
+        {% endif %}
+    </div>
+
+    <div class="row g-3" id="gradcamSplitGrid">
+        <div class="col-md-6">
+            <div class="inspection-visual-box">
+                <div class="small fw-semibold text-muted mb-2">Uploaded Food Image</div>
+                <img src="{{ url_for('static', filename=record.image_path) }}" alt="Original produce image">
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="inspection-visual-box">
+                <div class="small fw-semibold text-muted mb-2">Grad-CAM Attention Heatmap</div>
+                {% if record.heatmap_path %}
+                    <img src="{{ url_for('static', filename=record.heatmap_path) }}" alt="Grad-CAM heatmap overlay">
+                {% else %}
+                    <div class="py-5 text-muted">Heatmap unavailable</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    {% if record.comparison_path %}
+    <div class="d-none mt-2 text-center" id="gradcamMatplotlibBox">
+        <div class="inspection-visual-box">
+            <img src="{{ url_for('static', filename=record.comparison_path) }}" alt="Matplotlib side-by-side Grad-CAM comparison">
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}
